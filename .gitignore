@@ -1,0 +1,7 @@
+zig-out/
+.zig-cache/
+.fixtures/
+derived/
+__pycache__/
+*.pyc
+.DS_Store
