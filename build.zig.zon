@@ -1,0 +1,14 @@
+.{
+    .name = .reinject,
+    .version = "0.1.0",
+    .fingerprint = 0x581f2e952434cae9,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "README.md",
+        "LICENSE",
+    },
+}

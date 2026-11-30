@@ -63,7 +63,6 @@ code stripped (as in `Ring`, which is a mesh).
 zig build -Doptimize=ReleaseSafe
 
 reinject info    model.rbxm
-reinject tree    model.rbxm
 reinject extract model.rbxm outdir/
 ```
 
@@ -79,9 +78,31 @@ The models live inside Sober's data directory:
 `tools/dec.py` is a Python reference of the container codec, used to validate
 the Zig reader.
 
+
+## Luau bytecode (v9)
+
+The extracted `Source` payloads are the client's compiled Luau, bytecode
+version 9 (signature `52 7a 10 4a 5b 32 09 e0`), with a string-interning table:
+
+```
+sig[8]  u8 version(=9)  u8 types(=3)
+var count
+count * ( var len, bytes )
+```
+
+`src/luau/string_table.zig` reads that table; `tools/luau_strings.py` is the
+reference and is cross-checked against it (identical counts on every fixture,
+e.g. `bundled` 107224, `Language` 309, `EngineInterface` 36).
+
 ## Status
 
-The container reader and all four encoding variants surveyed above are now
-unified behind `rbxm.parse`. The tree builder and per-script extraction are
-done; the next milestone (a real internal executor) needs the inject path
-into the live Sober process, which is not part of this prototype.
+Done: container reader (all four encoding variants behind `rbxm.parse`),
+instance tree builder, per-script extraction, and the Luau v9 string-interning
+table on every recovered script.
+
+Next milestone: the inject path into the live Sober process. Sober already
+loads an `LD_AUDIT` library into the client (`/app/bin/libloader.so`,
+`/app/bin/libbadcpu.so`), while `LD_PRELOAD` is patched, so an audit shim is the
+entry point: hook `la_version`/`la_objopen`, locate the client's Luau runtime it
+loads, and register an `executor` table. That runtime hook is not part of this
+prototype yet.
