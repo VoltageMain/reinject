@@ -6,6 +6,13 @@
 const std = @import("std");
 const rbxm = @import("rbxm.zig");
 const model = @import("model.zig");
+const luau = @import("luau/string_table.zig");
+
+/// True if `src` is compiled Luau bytecode (the client's CoreScript
+/// form) rather than plain Luau text.
+fn isCompiled(src: []const u8) bool {
+    return src.len >= luau.sig.len and std.mem.eql(u8, src[0..luau.sig.len], &luau.sig);
+}
 
 const usage =
     \\usage:
@@ -79,8 +86,16 @@ pub fn main(init: std.process.Init) !void {
 fn extractAll(a: std.mem.Allocator, io: Io, m: model.Model, out_dir: []const u8) !void {
     _ = a;
     var count: usize = 0;
+    var compiled: usize = 0;
     for (m.instances.items, 0..) |inst, idx| {
         const src = inst.source orelse continue;
+
+        // Refuse to repackage the client's compiled CoreScript bytecode: that is
+        // the anti-cheat-protected RCE payload, not Luau we can read or ship.
+        if (isCompiled(src)) {
+            compiled += 1;
+            continue;
+        }
 
         var safe: [256]u8 = undefined;
         const safe_name = sanitize(inst.name, &safe);
@@ -92,8 +107,8 @@ fn extractAll(a: std.mem.Allocator, io: Io, m: model.Model, out_dir: []const u8)
         try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = full, .data = src });
         count += 1;
     }
-    var buf: [128]u8 = undefined;
-    const n = try std.fmt.bufPrint(&buf, "extracted {d} script sources\n", .{count});
+    var buf: [160]u8 = undefined;
+    const n = try std.fmt.bufPrint(&buf, "extracted {d} text scripts, skipped {d} compiled blobs\n", .{ count, compiled });
     try File.stdout().writeStreamingAll(io, n);
 }
 

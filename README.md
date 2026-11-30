@@ -1,8 +1,9 @@
 # reinject
 
-This is a research prototype. It does not hook a running Roblox process yet. It
-focuses on the hardest, most format-specific part: understanding the binary
-models Sober's client unpacks and recovering the Luau that ships inside them.
+This is an offline research tool. It reads the binary Luau models that ship
+inside Sober/Roblox (files on disk) afresh and recovers the Luau they contain; it
+does not attach to, patch, or hook a running client and does not bypass any
+anti-cheat.
 
 ## What works
 
@@ -100,9 +101,8 @@ Done: container reader (all four encoding variants behind `rbxm.parse`),
 instance tree builder, per-script extraction, and the Luau v9 string-interning
 table on every recovered script.
 
-Next milestone: the inject path into the live Sober process. Sober already
-loads an `LD_AUDIT` library into the client (`/app/bin/libloader.so`,
-`/app/bin/libbadcpu.so`), while `LD_PRELOAD` is patched, so an audit shim is the
-entry point: hook `la_version`/`la_objopen`, locate the client's Luau runtime it
-loads, and register an `executor` table. That runtime hook is not part of this
-prototype yet.
+Out of scope by design: injecting into or patching the live Sober/Roblox client.
+That code (the `Main` / `memfd:sober` image) runs behind Hyperion/Byfron and
+modifying it in memory is the anti-cheat bypass this project will not build.
+
+See `docs/RE.md` for the format notes unaffected by that line.
